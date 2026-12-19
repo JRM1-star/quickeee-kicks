@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quickeee Kicks — Sneaker Store</title>
+  <meta name="description" content="A 5-screen shopping flow: listing, bag, coupons, checkout and order success. Built by Jatin Mewada." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="#/listing" aria-label="Quickeee Kicks home">
+      <span class="logo-mark" aria-hidden="true">Q</span>
+      <span class="logo-text">QUICKEEE<em>KICKS</em></span>
+    </a>
+    <nav class="steps" aria-label="Shopping progress">
+      <a href="#/listing" data-step="listing">Shop</a>
+      <span aria-hidden="true">→</span>
+      <a href="#/bag" data-step="bag">Bag</a>
+      <span aria-hidden="true">→</span>
+      <a href="#/coupons" data-step="coupons">Coupons</a>
+      <span aria-hidden="true">→</span>
+      <a href="#/checkout" data-step="checkout">Checkout</a>
+    </nav>
+    <a class="bag-button" href="#/bag" aria-label="Open your bag">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/>
+      </svg>
+      <span class="bag-label">Bag</span>
+      <span class="bag-count" id="bagCount" aria-live="polite">0</span>
+    </a>
+  </header>
+
+  <!-- Every screen renders into this one container (see js/app.js). -->
+  <main id="app" class="app" tabindex="-1"></main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <footer class="site-footer">Made with ❤️ by Jatin Mewada</footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
