@@ -86,6 +86,9 @@ js/app.js           hash routing + one render function per screen
   can never discount below ₹0.
 - Free-delivery progress bar recalculates after coupon changes, because the
   ₹999 threshold is checked after the coupon discount.
+- Dark mode (persisted, follows OS preference first visit), product
+  deep links (`#/listing?product=p3` opens that shoe), search suggestions,
+  skeleton loaders on filter changes, and a PWA manifest + favicon.
 - Delivery-slot picker, a payment-failure + retry path (test it with a
   UPI ID containing "fail" or a card ending 0002 — bag stays intact),
   recently-viewed strip, and an order-progress timeline on success.
@@ -108,7 +111,7 @@ js/app.js           hash routing + one render function per screen
 
 ## With more time
 
-Search suggestions, skeleton loaders on filter changes, and moving
+Moving
 the catalogue behind a small API. The state layer is already shaped for that:
 `data.js` would become a fetch, everything else stays.
 

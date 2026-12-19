@@ -1,0 +1,12 @@
+{
+  "name": "Quickeee Kicks",
+  "short_name": "Quickeee Kicks",
+  "description": "A 5-screen sneaker shopping flow by Jatin Mewada",
+  "start_url": "./#/listing",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#16130f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

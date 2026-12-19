@@ -56,7 +56,7 @@ function render() {
 /* ============================================================
    SCREEN 1 — LISTING
    ============================================================ */
-const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false, wishlistOnly: false, maxPrice: 17000 };
+const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false, wishlistOnly: false, maxPrice: 17000, gridLoading: false };
 const CATEGORIES = ["All", "Running", "Lifestyle", "Basketball", "Training"];
 
 function visibleProducts() {
@@ -71,6 +71,16 @@ function visibleProducts() {
   if (listingUI.sort === "discount") list = [...list].sort((a, b) => discount(b) - discount(a));
   if (listingUI.sort === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
   return list;
+}
+
+/* Brief skeleton shimmer when filters change, like a real catalogue fetch. */
+function refreshListingWithSkeleton() {
+  listingUI.gridLoading = true;
+  renderListing();
+  setTimeout(() => {
+    listingUI.gridLoading = false;
+    if (currentRoute() === "listing") renderListing();
+  }, 280);
 }
 
 function renderListing() {
@@ -101,7 +111,12 @@ function renderListing() {
                 aria-pressed="${listingUI.wishlistOnly}">♥ Wishlist (${state.wishlist.length})</button>
         <label class="search-box">
           <span class="sr-only">Search shoes</span>
-          <input id="searchInput" type="search" placeholder="Search brand or shoe…" value="${escapeHtml(listingUI.search)}" />
+          <input id="searchInput" type="search" placeholder="Search brand or shoe…  ( / )"
+                 list="searchSuggestions" value="${escapeHtml(listingUI.search)}" />
+          <datalist id="searchSuggestions">
+            ${[...new Set(PRODUCTS.map((p) => p.brand))].map((b) => `<option value="${b}"></option>`).join("")}
+            ${PRODUCTS.map((p) => `<option value="${escapeHtml(p.brand + " " + p.name)}"></option>`).join("")}
+          </datalist>
         </label>
         <label class="sort-box">Sort
           <select id="sortSelect" aria-label="Sort products">
@@ -121,7 +136,9 @@ function renderListing() {
     </div>
     <p class="result-count" aria-live="polite">${list.length} style${list.length === 1 ? "" : "s"}</p>
 
-    ${list.length === 0 ? `
+    ${listingUI.gridLoading ? `<div class="skeleton-grid" aria-label="Loading products">
+        ${"<div class='skeleton-card'></div>".repeat(8)}</div>` :
+      list.length === 0 ? `
       <div class="empty-state">
         <p class="empty-emoji" aria-hidden="true">👟</p>
         <h2>${listingUI.wishlistOnly ? "Your wishlist is empty" : "No shoes match that"}</h2>
@@ -140,12 +157,12 @@ function renderListing() {
   </section>`;
 
   document.getElementById("sortSelect").addEventListener("change", (e) => {
-    listingUI.sort = e.target.value; renderListing();
+    listingUI.sort = e.target.value; refreshListingWithSkeleton();
   });
   const range = document.getElementById("priceRange");
   range.addEventListener("input", () =>
     document.getElementById("priceLabel").textContent = inr(Number(range.value)));
-  range.addEventListener("change", () => { listingUI.maxPrice = Number(range.value); renderListing(); });
+  range.addEventListener("change", () => { listingUI.maxPrice = Number(range.value); refreshListingWithSkeleton(); });
   const search = document.getElementById("searchInput");
   search.addEventListener("input", (e) => {
     listingUI.search = e.target.value;
@@ -743,6 +760,7 @@ function openQuickView(id) {
         <button class="btn btn-primary btn-block" data-action="qv-add" data-id="${p.id}">
           Add to Bag · ${quickViewSize}
         </button>
+        <button class="btn btn-block" data-action="share-product" data-id="${p.id}">🔗 Copy product link</button>
       </div>
     </div>
   </div>`;
@@ -816,7 +834,7 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   const { action, id, size, value, code, delta } = el.dataset;
 
-  if (action === "category") { listingUI.category = value; renderListing(); }
+  if (action === "category") { listingUI.category = value; refreshListingWithSkeleton(); }
   if (action === "clear-filters") { listingUI.category = "All"; listingUI.search = ""; listingUI.wishlistOnly = false; listingUI.maxPrice = 17000; renderListing(); }
   if (action === "size") { listingUI.sizes[id] = value; renderListing(); }
   if (action === "add") {
@@ -841,7 +859,7 @@ document.addEventListener("click", (e) => {
     toast(nowOn ? "Saved to wishlist." : "Removed from wishlist.");
     if (listingUI.wishlistOnly) renderListing();
   }
-  if (action === "wishlist-filter") { listingUI.wishlistOnly = !listingUI.wishlistOnly; renderListing(); }
+  if (action === "wishlist-filter") { listingUI.wishlistOnly = !listingUI.wishlistOnly; refreshListingWithSkeleton(); }
   if (action === "remove-item") {
     const index = state.bag.findIndex((i) => i.productId === id && i.size === size);
     const removed = state.bag[index];
@@ -886,6 +904,11 @@ document.addEventListener("click", (e) => {
       b.setAttribute("aria-pressed", on);
     });
   }
+  if (action === "share-product") {
+    const url = location.origin + location.pathname + "#/listing?product=" + id;
+    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+    toast("Product link copied — it opens this shoe directly.");
+  }
   if (action === "pay") placeOrder();
   if (action === "edit-address") openAddressModal();
   if (action === "close-modal") closeModal();
@@ -909,8 +932,28 @@ document.addEventListener("change", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeModal();
+  if (e.key === "/" && currentRoute() === "listing" &&
+      !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    e.preventDefault();
+    document.getElementById("searchInput")?.focus();
+  }
 });
+
+/* ---------- dark mode (persisted, respects OS preference first time) ---------- */
+const THEME_KEY = "quickeee-kicks-theme";
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById("themeToggle").textContent = theme === "dark" ? "☀️" : "🌙";
+  localStorage.setItem(THEME_KEY, theme);
+}
+applyTheme(localStorage.getItem(THEME_KEY) ||
+  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+document.getElementById("themeToggle").addEventListener("click", () =>
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
 /* First paint. If the app is opened without a hash, land on listing. */
 if (!location.hash) history.replaceState(null, "", "#/listing");
 render();
+/* Deep link: #/listing?product=p3 opens that shoe's quick view. */
+const deepLink = location.hash.match(/product=(\w+)/);
+if (deepLink && productById(deepLink[1])) openQuickView(deepLink[1]);

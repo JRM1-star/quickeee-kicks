@@ -430,3 +430,33 @@ button { font: inherit; cursor: pointer; }
 }
 .order-timeline li.done { color: var(--green); }
 .order-timeline li.done span { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* ---------- dark mode ---------- */
+.theme-toggle {
+  border: 2px solid var(--border); background: var(--surface); border-radius: 999px;
+  width: 44px; height: 44px; font-size: 1.05rem; margin-left: auto;
+}
+html[data-theme="dark"] {
+  --bg: #171410;
+  --surface: #221e18;
+  --ink: #f4efe6;
+  --muted: #a89f92;
+  --border: #3a342b;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .site-header { background: rgba(23, 20, 16, 0.92); border-bottom-color: var(--border); }
+html[data-theme="dark"] .hero { background: #0e0c0a; border: 1px solid var(--border); }
+html[data-theme="dark"] .bag-button { background: var(--accent); }
+html[data-theme="dark"] .summary-card { box-shadow: 6px 6px 0 rgba(0,0,0,0.6); }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select { color: var(--ink); }
+html[data-theme="dark"] .delivery-note { background: #2e2417; border-color: #57431f; }
+html[data-theme="dark"] .delivery-note.success,
+html[data-theme="dark"] .applied-coupon { background: #17301f; border-color: #265c39; }
+html[data-theme="dark"] .best-coupon { background: #2e2417; }
+html[data-theme="dark"] .pay-failure { background: #3a1a1a; border-color: #6e2b2b; }
+html[data-theme="dark"] .skeleton-card {
+  background: linear-gradient(100deg, #26221c 40%, #322c24 50%, #26221c 60%);
+  background-size: 200% 100%;
+}
+html[data-theme="dark"] .toast { background: #f4efe6; color: #171410; }
