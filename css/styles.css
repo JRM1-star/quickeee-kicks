@@ -395,3 +395,38 @@ button { font: inherit; cursor: pointer; }
   font-family: "Archivo"; font-weight: 900; letter-spacing: 0.08em; color: var(--accent-dark);
 }
 .delivery-eta { margin: 10px 0 0; font-weight: 600; }
+
+/* ---------- recently viewed / slots / failure / timeline ---------- */
+.recent-strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.recent-card {
+  flex: 0 0 160px; border: 1px solid var(--border); background: var(--surface);
+  border-radius: 14px; padding: 10px; text-align: left; display: flex;
+  flex-direction: column; gap: 4px; font-size: 0.85rem;
+}
+.recent-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.slot-row { margin-top: 10px; }
+.pay-failure {
+  background: #fdecec; border: 1px solid #f3b8b8; color: var(--danger);
+  border-radius: 12px; padding: 12px 14px; font-weight: 600; margin: 0 0 14px;
+}
+.order-timeline {
+  list-style: none; display: flex; margin: 22px 0 4px; padding: 0;
+}
+.order-timeline li {
+  flex: 1; text-align: center; color: var(--muted); font-weight: 600;
+  font-size: 0.85rem; position: relative; padding-top: 34px;
+}
+.order-timeline li::before {
+  content: ""; position: absolute; top: 13px; left: 0; right: 0; height: 3px;
+  background: var(--border);
+}
+.order-timeline li:first-child::before { left: 50%; }
+.order-timeline li:last-child::before { right: 50%; }
+.order-timeline li.done::before { background: var(--green); }
+.order-timeline li span {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); border: 3px solid var(--border); font-size: 0.8rem; z-index: 1;
+}
+.order-timeline li.done { color: var(--green); }
+.order-timeline li.done span { background: var(--green); border-color: var(--green); color: #fff; }

@@ -129,6 +129,14 @@ function renderListing() {
         <button class="btn btn-primary" data-action="clear-filters">Clear filters</button>
       </div>` : `
       <div class="product-grid">${list.map(productCard).join("")}</div>`}
+    ${state.recentlyViewed.length ? `
+    <h2 class="section-title">Recently viewed</h2>
+    <div class="recent-strip">
+      ${state.recentlyViewed.map((id) => { const p = productById(id); return p ? `
+        <button class="recent-card" data-action="quick-view" data-id="${p.id}">
+          <img src="${p.image}" alt="" /><span>${p.brand} ${p.name}</span><strong>${inr(p.price)}</strong>
+        </button>` : ""; }).join("")}
+    </div>` : ""}
   </section>`;
 
   document.getElementById("sortSelect").addEventListener("change", (e) => {
@@ -372,7 +380,7 @@ function applyCoupon(code, onError) {
 /* ============================================================
    SCREEN 4 — CHECKOUT
    ============================================================ */
-const checkoutUI = { method: "upi", upiApp: "Google Pay", processing: false };
+const checkoutUI = { method: "upi", upiApp: "Google Pay", processing: false, slotDay: 4, slotTime: "10 AM – 1 PM" };
 
 function renderCheckout() {
   const t = calculateTotals();
@@ -389,7 +397,17 @@ function renderCheckout() {
             <button class="link-btn" data-action="edit-address">Change / Add</button></div>
           <p><strong>${escapeHtml(a.name)}</strong> · ${escapeHtml(a.phone)}</p>
           <p class="muted">${escapeHtml(a.line)}, ${escapeHtml(a.city)}, ${escapeHtml(a.state)} — ${escapeHtml(a.pincode)}</p>
-          <p class="delivery-eta">🚚 Estimated delivery by <strong>${new Date(Date.now() + 4 * 864e5).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</strong></p>
+          <p class="delivery-eta">🚚 Choose a delivery slot:</p>
+          <div class="chips slot-row" role="group" aria-label="Delivery day">
+            ${[3, 4, 5].map((d) => `<button type="button" class="chip ${checkoutUI.slotDay === d ? "active" : ""}"
+              data-action="slot-day" data-value="${d}" aria-pressed="${checkoutUI.slotDay === d}">
+              ${new Date(Date.now() + d * 864e5).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</button>`).join("")}
+          </div>
+          <div class="chips slot-row" role="group" aria-label="Delivery time">
+            ${["10 AM – 1 PM", "1 – 4 PM", "4 – 8 PM"].map((slot) => `<button type="button"
+              class="chip ${checkoutUI.slotTime === slot ? "active" : ""}"
+              data-action="slot-time" data-value="${slot}" aria-pressed="${checkoutUI.slotTime === slot}">${slot}</button>`).join("")}
+          </div>
         </section>
 
         <section class="panel" aria-labelledby="payTitle">
@@ -482,10 +500,12 @@ function renderCheckout() {
         </ul>
         ${freeDeliveryBar(t)}
         ${priceBreakdown(t)}
+        <p id="payFailure" class="pay-failure" role="alert" hidden></p>
         <button id="payButton" class="btn btn-primary btn-block btn-large" data-action="pay" disabled>
           Pay ${inr(t.payable)}
         </button>
-        <p class="muted small center">🔒 Mock payment · No real money moves</p>
+        <p class="muted small center">🔒 Mock payment · No real money moves<br>
+        Test a failure: UPI ID containing "fail", or a card ending 0002</p>
       </aside>
     </div>
   </section>`;
@@ -610,14 +630,28 @@ function placeOrder() {
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner" aria-hidden="true"></span> Processing payment…`;
 
+  const willFail =
+    (checkoutUI.method === "upi" && document.getElementById("upiId").value.toLowerCase().includes("fail")) ||
+    (checkoutUI.method === "card" && document.getElementById("cardNumber").value.replace(/\s/g, "").endsWith("0002"));
+
   setTimeout(() => {                                // mocked payment gateway
+    if (willFail) {                                 // failure path: bag stays intact
+      checkoutUI.processing = false;
+      btn.disabled = false;
+      btn.textContent = `Retry Payment · ${inr(t.payable)}`;
+      const banner = document.getElementById("payFailure");
+      banner.hidden = false;
+      banner.textContent = "❌ Payment failed — your bank declined it. No money was deducted. Check your details and retry.";
+      return;
+    }
     const now = new Date();
     state.lastOrder = {
       id: "QK" + now.getTime().toString().slice(-8),
       amount: t.payable,
       method: paymentMethodLabel(),
       placedAt: now.toISOString(),
-      deliveryBy: new Date(now.getTime() + 4 * 864e5).toISOString(),
+      deliveryBy: new Date(now.getTime() + checkoutUI.slotDay * 864e5).toISOString(),
+      slotTime: checkoutUI.slotTime,
       items: state.bag.map((i) => {
         const p = productById(i.productId);
         return { name: `${p.brand} ${p.name}`, size: i.size, qty: i.qty, price: p.price, image: p.image };
@@ -656,9 +690,15 @@ function renderSuccess() {
         <div><dt>Payment method</dt><dd>${escapeHtml(o.method)}</dd></div>
         <div><dt>Placed on</dt><dd>${placed.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })},
           ${placed.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</dd></div>
-        <div><dt>Estimated delivery</dt><dd><strong>${new Date(o.deliveryBy).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</strong></dd></div>
+        <div><dt>Estimated delivery</dt><dd><strong>${new Date(o.deliveryBy).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}${o.slotTime ? ", " + escapeHtml(o.slotTime) : ""}</strong></dd></div>
         <div><dt>Deliver to</dt><dd>${escapeHtml(o.address.line)}, ${escapeHtml(o.address.city)} — ${escapeHtml(o.address.pincode)}</dd></div>
       </dl>
+      <ol class="order-timeline" aria-label="Order progress">
+        <li class="done"><span>✓</span>Placed</li>
+        <li class="done"><span>✓</span>Packed</li>
+        <li><span>3</span>Shipped</li>
+        <li><span>4</span>Delivered</li>
+      </ol>
       <h2 class="section-title">Your items</h2>
       <ul class="summary-items">
         ${o.items.map((i) => `<li><img src="${i.image}" alt="" />
@@ -677,6 +717,7 @@ function renderSuccess() {
 let quickViewSize = "UK 9";
 function openQuickView(id) {
   const p = productById(id);
+  markViewed(id);
   quickViewSize = listingUI.sizes[id] || "UK 9";
   const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
   const deliveryBy = new Date(Date.now() + 4 * 864e5)
@@ -784,7 +825,8 @@ document.addEventListener("click", (e) => {
     updateHeader();
     const badge = document.getElementById("bagCount");
     badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop");
-    toast(`${productById(id).brand} ${productById(id).name} (${chosen}) added to bag.`);
+    toast(`${productById(id).brand} ${productById(id).name} (${chosen}) added to bag.`,
+      "View Bag", () => navigate("bag"));
   }
   if (action === "qty") {
     const item = state.bag.find((i) => i.productId === id && i.size === size);
@@ -823,7 +865,8 @@ document.addEventListener("click", (e) => {
   if (action === "qv-size") { quickViewSize = value; openQuickView(id); }
   if (action === "qv-add") {
     addToBag(id, quickViewSize); closeModal(); updateHeader();
-    toast(`${productById(id).brand} ${productById(id).name} (${quickViewSize}) added to bag.`);
+    toast(`${productById(id).brand} ${productById(id).name} (${quickViewSize}) added to bag.`,
+      "View Bag", () => navigate("bag"));
   }
   if (action === "save-later") {
     if (!isWishlisted(id)) toggleWishlist(id);
@@ -833,6 +876,15 @@ document.addEventListener("click", (e) => {
   if (action === "copy-code") {
     if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
     toast(`Code ${code} copied.`);
+  }
+  if (action === "slot-day" || action === "slot-time") {
+    if (action === "slot-day") checkoutUI.slotDay = Number(value);
+    else checkoutUI.slotTime = value;
+    document.querySelectorAll(`[data-action="${action}"]`).forEach((b) => {
+      const on = b.dataset.value === value;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on);
+    });
   }
   if (action === "pay") placeOrder();
   if (action === "edit-address") openAddressModal();

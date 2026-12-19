@@ -86,6 +86,9 @@ js/app.js           hash routing + one render function per screen
   can never discount below ₹0.
 - Free-delivery progress bar recalculates after coupon changes, because the
   ₹999 threshold is checked after the coupon discount.
+- Delivery-slot picker, a payment-failure + retry path (test it with a
+  UPI ID containing "fail" or a card ending 0002 — bag stays intact),
+  recently-viewed strip, and an order-progress timeline on success.
 - Product quick-view modal, max-price slider, top-rated sort,
   save-for-later from the bag, and tap-to-copy coupon codes.
 - A wishlist (heart any shoe, filter to just your saved pairs) and
@@ -105,8 +108,7 @@ js/app.js           hash routing + one render function per screen
 
 ## With more time
 
-Search suggestions, skeleton loaders on filter changes,
-a delivery-slot picker, payment-failure retry path, and moving
+Search suggestions, skeleton loaders on filter changes, and moving
 the catalogue behind a small API. The state layer is already shaped for that:
 `data.js` would become a fetch, everything else stays.
 

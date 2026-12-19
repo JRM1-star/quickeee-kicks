@@ -14,6 +14,7 @@ const defaultState = () => ({
   bag: [],            // [{ productId, size, qty }]
   couponCode: null,   // one coupon at a time, by design
   wishlist: [],       // product ids the user hearted
+  recentlyViewed: [], // product ids, most recent first (max 6)
   address: {
     name: "Jatin Mewada",
     line: "Flat 402, Shree Heights, MG Road",
@@ -155,4 +156,10 @@ function formatDate(iso) {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-IN", {
     day: "numeric", month: "short", year: "numeric",
   });
+}
+
+/* ---------- recently viewed ---------- */
+function markViewed(id) {
+  state.recentlyViewed = [id, ...state.recentlyViewed.filter((x) => x !== id)].slice(0, 6);
+  saveState();
 }
