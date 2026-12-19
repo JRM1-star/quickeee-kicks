@@ -56,18 +56,20 @@ function render() {
 /* ============================================================
    SCREEN 1 — LISTING
    ============================================================ */
-const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false, wishlistOnly: false };
+const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false, wishlistOnly: false, maxPrice: 17000 };
 const CATEGORIES = ["All", "Running", "Lifestyle", "Basketball", "Training"];
 
 function visibleProducts() {
   let list = PRODUCTS.filter((p) =>
     (!listingUI.wishlistOnly || isWishlisted(p.id)) &&
     (listingUI.category === "All" || p.category === listingUI.category) &&
+    p.price <= listingUI.maxPrice &&
     (p.brand + " " + p.name).toLowerCase().includes(listingUI.search.toLowerCase()));
   const discount = (p) => (p.mrp - p.price) / p.mrp;
   if (listingUI.sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
   if (listingUI.sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
   if (listingUI.sort === "discount") list = [...list].sort((a, b) => discount(b) - discount(a));
+  if (listingUI.sort === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
   return list;
 }
 
@@ -82,6 +84,7 @@ function renderListing() {
   const list = visibleProducts();
   app.innerHTML = `
   <section class="page">
+    <p class="promo-strip">🚚 Free delivery over ₹999 &nbsp;·&nbsp; 🏷️ Code <strong>KICKZ10</strong> = 10% off up to ₹500 &nbsp;·&nbsp; ↩️ 7-day easy returns</p>
     <div class="hero">
       <p class="hero-kicker">New drops every Friday</p>
       <h1>Run the city.<br><span>Own the street.</span></h1>
@@ -106,11 +109,16 @@ function renderListing() {
             <option value="price-asc" ${listingUI.sort === "price-asc" ? "selected" : ""}>Price: Low to High</option>
             <option value="price-desc" ${listingUI.sort === "price-desc" ? "selected" : ""}>Price: High to Low</option>
             <option value="discount" ${listingUI.sort === "discount" ? "selected" : ""}>Discount</option>
+            <option value="rating" ${listingUI.sort === "rating" ? "selected" : ""}>Top Rated</option>
           </select>
         </label>
       </div>
     </div>
 
+    <div class="price-filter">
+      <label for="priceRange">Max price: <strong id="priceLabel">${inr(listingUI.maxPrice)}</strong></label>
+      <input id="priceRange" type="range" min="3000" max="17000" step="500" value="${listingUI.maxPrice}" />
+    </div>
     <p class="result-count" aria-live="polite">${list.length} style${list.length === 1 ? "" : "s"}</p>
 
     ${list.length === 0 ? `
@@ -126,6 +134,10 @@ function renderListing() {
   document.getElementById("sortSelect").addEventListener("change", (e) => {
     listingUI.sort = e.target.value; renderListing();
   });
+  const range = document.getElementById("priceRange");
+  range.addEventListener("input", () =>
+    document.getElementById("priceLabel").textContent = inr(Number(range.value)));
+  range.addEventListener("change", () => { listingUI.maxPrice = Number(range.value); renderListing(); });
   const search = document.getElementById("searchInput");
   search.addEventListener("input", (e) => {
     listingUI.search = e.target.value;
@@ -142,7 +154,10 @@ function productCard(p) {
   return `
   <article class="card">
     <div class="card-media">
-      <img src="${p.image}" alt="${escapeHtml(p.brand + " " + p.name)}" loading="lazy" />
+      <button class="card-media-btn" data-action="quick-view" data-id="${p.id}"
+              aria-label="Quick view ${escapeHtml(p.brand + " " + p.name)}">
+        <img src="${p.image}" alt="${escapeHtml(p.brand + " " + p.name)}" loading="lazy" />
+      </button>
       ${p.tag ? `<span class="tag">${p.tag}</span>` : ""}
       <button class="wish-btn ${isWishlisted(p.id) ? "active" : ""}" data-action="wishlist" data-id="${p.id}"
               aria-pressed="${isWishlisted(p.id)}"
@@ -151,7 +166,7 @@ function productCard(p) {
     </div>
     <div class="card-body">
       <p class="brand">${p.brand} · ${p.category}</p>
-      <h3>${p.name}</h3>
+      <h3><button class="title-btn" data-action="quick-view" data-id="${p.id}">${p.name}</button></h3>
       <p class="rating" aria-label="Rated ${p.rating} out of 5">★ ${p.rating}</p>
       <p class="price-row">
         <strong>${inr(p.price)}</strong>
@@ -282,6 +297,7 @@ function bagItemRow(item) {
           <button data-action="qty" data-id="${p.id}" data-size="${item.size}" data-delta="1"
                   ${item.qty === 10 ? "disabled" : ""} aria-label="Increase quantity">+</button>
         </div>
+        <button class="link-btn" data-action="save-later" data-id="${p.id}" data-size="${item.size}">Save for later</button>
         <button class="link-btn danger" data-action="remove-item" data-id="${p.id}" data-size="${item.size}">Remove</button>
       </div>
     </div>
@@ -300,7 +316,8 @@ function renderCoupons(errorMessage = "") {
   const card = ({ coupon: c, status }) => `
     <article class="coupon-card ${status.ok ? "" : "unavailable"}">
       <div class="coupon-main">
-        <p class="coupon-code">${c.code}</p>
+        <p class="coupon-code"><button class="copy-code" data-action="copy-code" data-code="${c.code}"
+          aria-label="Copy coupon code ${c.code}">${c.code} ⧉</button></p>
         <h3>${c.title}</h3>
         <p>${c.description}</p>
         <p class="coupon-meta">Min. order ${inr(c.minOrder)} · Expires ${formatDate(c.expiry)}</p>
@@ -372,6 +389,7 @@ function renderCheckout() {
             <button class="link-btn" data-action="edit-address">Change / Add</button></div>
           <p><strong>${escapeHtml(a.name)}</strong> · ${escapeHtml(a.phone)}</p>
           <p class="muted">${escapeHtml(a.line)}, ${escapeHtml(a.city)}, ${escapeHtml(a.state)} — ${escapeHtml(a.pincode)}</p>
+          <p class="delivery-eta">🚚 Estimated delivery by <strong>${new Date(Date.now() + 4 * 864e5).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</strong></p>
         </section>
 
         <section class="panel" aria-labelledby="payTitle">
@@ -654,6 +672,42 @@ function renderSuccess() {
 }
 
 /* ============================================================
+   QUICK VIEW MODAL
+   ============================================================ */
+let quickViewSize = "UK 9";
+function openQuickView(id) {
+  const p = productById(id);
+  quickViewSize = listingUI.sizes[id] || "UK 9";
+  const off = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+  const deliveryBy = new Date(Date.now() + 4 * 864e5)
+    .toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  document.getElementById("modalRoot").innerHTML = `
+  <div class="modal-backdrop" data-action="close-modal">
+    <div class="modal quick-view" role="dialog" aria-modal="true" aria-label="${escapeHtml(p.brand + " " + p.name)}"
+         onclick="event.stopPropagation()">
+      <button class="link-btn modal-close" data-action="close-modal" aria-label="Close">✕</button>
+      <img src="${p.image}" alt="${escapeHtml(p.brand + " " + p.name)}" />
+      <div class="quick-view-body">
+        <p class="brand">${p.brand} · ${p.category}</p>
+        <h2>${p.name}</h2>
+        <p class="rating">★ ${p.rating} <span class="muted">· 7-day easy returns</span></p>
+        <p class="price-row"><strong>${inr(p.price)}</strong><s>${inr(p.mrp)}</s>
+          <span class="off-text">${off}% off</span></p>
+        <p class="muted small">🚚 Free delivery over ₹999 · Get it by <strong>${deliveryBy}</strong></p>
+        <div class="size-row" role="group" aria-label="Choose size">
+          ${SIZES.map((s) => `<button class="size-pill ${quickViewSize === s ? "active" : ""}"
+            data-action="qv-size" data-id="${p.id}" data-value="${s}"
+            aria-pressed="${quickViewSize === s}">${s.replace("UK ", "")}</button>`).join("")}
+        </div>
+        <button class="btn btn-primary btn-block" data-action="qv-add" data-id="${p.id}">
+          Add to Bag · ${quickViewSize}
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
    ADDRESS MODAL (mocked change / add)
    ============================================================ */
 function openAddressModal() {
@@ -722,7 +776,7 @@ document.addEventListener("click", (e) => {
   const { action, id, size, value, code, delta } = el.dataset;
 
   if (action === "category") { listingUI.category = value; renderListing(); }
-  if (action === "clear-filters") { listingUI.category = "All"; listingUI.search = ""; listingUI.wishlistOnly = false; renderListing(); }
+  if (action === "clear-filters") { listingUI.category = "All"; listingUI.search = ""; listingUI.wishlistOnly = false; listingUI.maxPrice = 17000; renderListing(); }
   if (action === "size") { listingUI.sizes[id] = value; renderListing(); }
   if (action === "add") {
     const chosen = listingUI.sizes[id] || "UK 9";
@@ -764,6 +818,21 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll("[data-action='bank']").forEach((b) =>
       b.classList.toggle("active", b.dataset.value === value));
     refreshPayButton(true);
+  }
+  if (action === "quick-view") openQuickView(id);
+  if (action === "qv-size") { quickViewSize = value; openQuickView(id); }
+  if (action === "qv-add") {
+    addToBag(id, quickViewSize); closeModal(); updateHeader();
+    toast(`${productById(id).brand} ${productById(id).name} (${quickViewSize}) added to bag.`);
+  }
+  if (action === "save-later") {
+    if (!isWishlisted(id)) toggleWishlist(id);
+    removeFromBag(id, size); renderBag(); updateHeader();
+    toast("Saved to your wishlist for later.");
+  }
+  if (action === "copy-code") {
+    if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+    toast(`Code ${code} copied.`);
   }
   if (action === "pay") placeOrder();
   if (action === "edit-address") openAddressModal();

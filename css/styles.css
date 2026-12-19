@@ -370,3 +370,28 @@ button { font: inherit; cursor: pointer; }
   margin-left: 14px; background: var(--lime); color: var(--ink); border: none;
   border-radius: 999px; padding: 6px 16px; font-weight: 800; min-height: 36px;
 }
+
+/* ---------- promo strip / price filter / quick view ---------- */
+.promo-strip {
+  background: var(--lime); border: 2px solid var(--ink); border-radius: 999px;
+  text-align: center; font-weight: 600; font-size: 0.9rem;
+  padding: 10px 16px; margin: 0 0 18px;
+}
+.price-filter { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-weight: 600; }
+.price-filter input[type="range"] { flex: 1; max-width: 320px; accent-color: var(--accent); min-height: 32px; }
+.card-media-btn { border: none; padding: 0; width: 100%; height: 100%; display: block; cursor: zoom-in; }
+.title-btn { border: none; background: none; padding: 0; font: inherit; font-weight: 800; text-align: left; }
+.title-btn:hover { color: var(--accent-dark); }
+.modal.quick-view { padding: 0; overflow: hidden; position: relative; }
+.modal.quick-view > img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.quick-view-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 6px; }
+.quick-view-body h2 { font-size: 1.35rem; font-weight: 900; }
+.modal-close {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  background: rgba(255,255,255,0.92); border-radius: 50%; width: 42px; height: 42px;
+}
+.copy-code {
+  border: none; background: none; padding: 4px 0; font: inherit;
+  font-family: "Archivo"; font-weight: 900; letter-spacing: 0.08em; color: var(--accent-dark);
+}
+.delivery-eta { margin: 10px 0 0; font-weight: 600; }

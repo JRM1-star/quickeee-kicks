@@ -86,6 +86,8 @@ js/app.js           hash routing + one render function per screen
   can never discount below ₹0.
 - Free-delivery progress bar recalculates after coupon changes, because the
   ₹999 threshold is checked after the coupon discount.
+- Product quick-view modal, max-price slider, top-rated sort,
+  save-for-later from the bag, and tap-to-copy coupon codes.
 - A wishlist (heart any shoe, filter to just your saved pairs) and
   undo-remove in the bag, plus a "best coupon" suggestion that computes
   the eligible coupon saving you the most on the current bag.
