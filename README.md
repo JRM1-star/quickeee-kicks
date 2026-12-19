@@ -5,7 +5,7 @@ Intern assignment: **Listing → Bag → Coupons → Checkout → Order Success*
 It sells sneakers, runs entirely in the browser (no backend), and mocks all
 payments.
 
-**Live link:** _add your deployed URL here_
+**Live link:** https://jrm1-star.github.io/quickeee-kicks/
 **Built by:** Jatin Mewada
 
 ## How to run
@@ -86,6 +86,9 @@ js/app.js           hash routing + one render function per screen
   can never discount below ₹0.
 - Free-delivery progress bar recalculates after coupon changes, because the
   ₹999 threshold is checked after the coupon discount.
+- A wishlist (heart any shoe, filter to just your saved pairs) and
+  undo-remove in the bag, plus a "best coupon" suggestion that computes
+  the eligible coupon saving you the most on the current bag.
 - Invalid/expired cards, bad UPI IDs, missing bank selection and invalid
   address fields (6-digit pincode, 10-digit phone) all block payment with
   inline errors.
@@ -100,8 +103,8 @@ js/app.js           hash routing + one render function per screen
 
 ## With more time
 
-Wishlist + search suggestions, skeleton loaders on filter changes,
-undo-remove, a delivery-slot picker, payment-failure retry path, and moving
+Search suggestions, skeleton loaders on filter changes,
+a delivery-slot picker, payment-failure retry path, and moving
 the catalogue behind a small API. The state layer is already shaped for that:
 `data.js` would become a fetch, everything else stays.
 

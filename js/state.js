@@ -13,6 +13,7 @@ const DELIVERY_FEE = 49;
 const defaultState = () => ({
   bag: [],            // [{ productId, size, qty }]
   couponCode: null,   // one coupon at a time, by design
+  wishlist: [],       // product ids the user hearted
   address: {
     name: "Jatin Mewada",
     line: "Flat 402, Shree Heights, MG Road",
@@ -79,6 +80,16 @@ function removeFromBag(productId, size) {
 }
 
 const bagCount = () => state.bag.reduce((sum, i) => sum + i.qty, 0);
+
+/* ---------- wishlist ---------- */
+const isWishlisted = (id) => state.wishlist.includes(id);
+function toggleWishlist(id) {
+  state.wishlist = isWishlisted(id)
+    ? state.wishlist.filter((x) => x !== id)
+    : [...state.wishlist, id];
+  saveState();
+  return isWishlisted(id);
+}
 
 /* ---------- coupon rules ---------- */
 /* Returns { ok, reason } — the reason is shown to the user

@@ -10,12 +10,19 @@ const escapeHtml = (s) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let toastTimer;
-function toast(message) {
+function toast(message, actionLabel, onAction) {
   const el = document.getElementById("toast");
-  el.textContent = message;
+  el.innerHTML = "";
+  el.append(document.createTextNode(message));
+  if (actionLabel && onAction) {
+    const btn = document.createElement("button");
+    btn.textContent = actionLabel;
+    btn.addEventListener("click", () => { el.classList.remove("show"); onAction(); });
+    el.append(btn);
+  }
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => el.classList.remove("show"), actionLabel ? 5000 : 2600);
 }
 
 function updateHeader() {
@@ -49,11 +56,12 @@ function render() {
 /* ============================================================
    SCREEN 1 — LISTING
    ============================================================ */
-const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false };
+const listingUI = { sort: "featured", category: "All", search: "", sizes: {}, loaded: false, wishlistOnly: false };
 const CATEGORIES = ["All", "Running", "Lifestyle", "Basketball", "Training"];
 
 function visibleProducts() {
   let list = PRODUCTS.filter((p) =>
+    (!listingUI.wishlistOnly || isWishlisted(p.id)) &&
     (listingUI.category === "All" || p.category === listingUI.category) &&
     (p.brand + " " + p.name).toLowerCase().includes(listingUI.search.toLowerCase()));
   const discount = (p) => (p.mrp - p.price) / p.mrp;
@@ -86,6 +94,8 @@ function renderListing() {
           data-action="category" data-value="${c}" aria-pressed="${listingUI.category === c}">${c}</button>`).join("")}
       </div>
       <div class="toolbar-right">
+        <button class="chip ${listingUI.wishlistOnly ? "active" : ""}" data-action="wishlist-filter"
+                aria-pressed="${listingUI.wishlistOnly}">♥ Wishlist (${state.wishlist.length})</button>
         <label class="search-box">
           <span class="sr-only">Search shoes</span>
           <input id="searchInput" type="search" placeholder="Search brand or shoe…" value="${escapeHtml(listingUI.search)}" />
@@ -106,8 +116,8 @@ function renderListing() {
     ${list.length === 0 ? `
       <div class="empty-state">
         <p class="empty-emoji" aria-hidden="true">👟</p>
-        <h2>No shoes match that</h2>
-        <p>Try a different category or clear your search.</p>
+        <h2>${listingUI.wishlistOnly ? "Your wishlist is empty" : "No shoes match that"}</h2>
+        <p>${listingUI.wishlistOnly ? "Tap the heart on any shoe to save it here." : "Try a different category or clear your search."}</p>
         <button class="btn btn-primary" data-action="clear-filters">Clear filters</button>
       </div>` : `
       <div class="product-grid">${list.map(productCard).join("")}</div>`}
@@ -134,6 +144,9 @@ function productCard(p) {
     <div class="card-media">
       <img src="${p.image}" alt="${escapeHtml(p.brand + " " + p.name)}" loading="lazy" />
       ${p.tag ? `<span class="tag">${p.tag}</span>` : ""}
+      <button class="wish-btn ${isWishlisted(p.id) ? "active" : ""}" data-action="wishlist" data-id="${p.id}"
+              aria-pressed="${isWishlisted(p.id)}"
+              aria-label="${isWishlisted(p.id) ? "Remove" : "Add"} ${escapeHtml(p.name)} ${isWishlisted(p.id) ? "from" : "to"} wishlist">${isWishlisted(p.id) ? "♥" : "♡"}</button>
       <span class="off-badge">${off}% OFF</span>
     </div>
     <div class="card-body">
@@ -185,6 +198,17 @@ function freeDeliveryBar(t) {
     </div>`;
 }
 
+/* The eligible coupon that saves the most right now, if any. */
+function bestCoupon(subtotal) {
+  let best = null;
+  for (const c of COUPONS) {
+    if (!couponStatus(c, subtotal).ok) continue;
+    const saving = couponDiscountFor(c, subtotal);
+    if (!best || saving > best.saving) best = { coupon: c, saving };
+  }
+  return best;
+}
+
 function renderBag() {
   const t = calculateTotals();
   if (t.couponRemoved) toast("Coupon removed — your bag no longer meets its minimum order.");
@@ -209,6 +233,12 @@ function renderBag() {
       <aside class="summary-card" aria-label="Price summary">
         <h2>Price Details</h2>
         ${freeDeliveryBar(t)}
+        ${!t.coupon && bestCoupon(t.subtotal) ? `
+          <div class="best-coupon">
+            <div><strong>Best coupon: ${bestCoupon(t.subtotal).coupon.code}</strong>
+            <small>Saves you ${inr(bestCoupon(t.subtotal).saving)} on this bag</small></div>
+            <button class="btn btn-dark" data-action="apply-coupon" data-code="${bestCoupon(t.subtotal).coupon.code}">Apply</button>
+          </div>` : ""}
         ${t.coupon ? `
           <div class="applied-coupon">
             <div><strong>${t.coupon.code}</strong><small>Saving ${inr(t.couponDiscount)}</small></div>
@@ -692,7 +722,7 @@ document.addEventListener("click", (e) => {
   const { action, id, size, value, code, delta } = el.dataset;
 
   if (action === "category") { listingUI.category = value; renderListing(); }
-  if (action === "clear-filters") { listingUI.category = "All"; listingUI.search = ""; renderListing(); }
+  if (action === "clear-filters") { listingUI.category = "All"; listingUI.search = ""; listingUI.wishlistOnly = false; renderListing(); }
   if (action === "size") { listingUI.sizes[id] = value; renderListing(); }
   if (action === "add") {
     const chosen = listingUI.sizes[id] || "UK 9";
@@ -707,7 +737,24 @@ document.addEventListener("click", (e) => {
     setQty(id, size, item.qty + Number(delta));
     renderBag(); updateHeader();
   }
-  if (action === "remove-item") { removeFromBag(id, size); renderBag(); updateHeader(); toast("Removed from bag."); }
+  if (action === "wishlist") {
+    const nowOn = toggleWishlist(id);
+    el.classList.toggle("active", nowOn);
+    el.textContent = nowOn ? "♥" : "♡";
+    el.setAttribute("aria-pressed", nowOn);
+    toast(nowOn ? "Saved to wishlist." : "Removed from wishlist.");
+    if (listingUI.wishlistOnly) renderListing();
+  }
+  if (action === "wishlist-filter") { listingUI.wishlistOnly = !listingUI.wishlistOnly; renderListing(); }
+  if (action === "remove-item") {
+    const index = state.bag.findIndex((i) => i.productId === id && i.size === size);
+    const removed = state.bag[index];
+    removeFromBag(id, size); renderBag(); updateHeader();
+    toast("Removed from bag.", "Undo", () => {
+      state.bag.splice(Math.min(index, state.bag.length), 0, removed);
+      saveState(); renderBag(); updateHeader();
+    });
+  }
   if (action === "remove-coupon") { state.couponCode = null; saveState(); renderBag(); toast("Coupon removed."); }
   if (action === "apply-coupon") applyCoupon(code, (msg) => toast(msg));
   if (action === "go-checkout") navigate("checkout");
